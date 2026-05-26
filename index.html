@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>脳負荷クイズ</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: #f9f9f9;
+            color: #333;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        #app-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1,
+        h2 {
+            text-align: center;
+        }
+
+        .instructions {
+            background-color: #f1f8ff;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 30px;
+        }
+
+        .instructions ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .btn-group {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            background-color: #007bff;
+            color: white;
+            margin: 0 10px;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #quiz-screen {
+            display: none;
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #f4f4f4;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+
+        #question-number {
+            margin: 0;
+            font-size: 1.5em;
+        }
+
+        #timer-display {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #dc3545;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #question-text {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        #input-container {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            padding: 8px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 150px;
+        }
+
+        .warning {
+            color: #d9534f;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            min-height: 1.5em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f4f4f4;
+        }
+
+        .total-row {
+            font-weight: bold;
+            background-color: #e9ecef;
+        }
+
+        /* ツールチップ用のスタイル */
+        .tooltip-container {
+            position: relative;
+            cursor: help;
+            display: inline-block;
+            border-bottom: 1px dotted #666;
+        }
+
+        .tooltip-content {
+            visibility: hidden;
+            background-color: #333;
+            color: #fff;
+            text-align: left;
+            border-radius: 6px;
+            padding: 12px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: 400px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            font-weight: normal;
+            font-size: 0.9em;
+            line-height: 1.5;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        /* ツールチップの吹き出しの矢印 */
+        .tooltip-content::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -6px;
+            border-width: 6px;
+            border-style: solid;
+            border-color: #333 transparent transparent transparent;
+        }
+
+        .tooltip-container:hover .tooltip-content {
+            visibility: visible;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="app-container">
+        <div id="start-screen">
+            <h1>脳負荷クイズ</h1>
+            <div class="instructions">
+                <ul>
+                    <li>解けはするけど、ややこしい問題が50問あります。</li>
+                    <li>いずれの問題も、必要最低限の一般常識と時間さえかければ誰でも解ける問題になっています。</li>
+                    <li>ただ、ややこしいので紙とペンを用意することを推奨します。</li>
+                    <li>正解するまで次の問題には行きません。</li>
+                    <li>1問ごとに解けるまでの時間を計測します。誤答した場合、ペナルティとして<strong>30秒</strong>加算されます。</li>
+                    <li>回答は基本ひらがな（あいう）、アラビア数字（123）、アルファベット（abc）を使ってください。</li>
+                    <li>基本的に上記以外の文字、漢字とカタカナは受け付けません。通常は漢字やカタカナで書くものもひらがなで記入してください。</li>
+                    <li>アルファベットの大文字は採点時に自動的に小文字に変換されます。</li>
+                    <li>例外として回答にはその他の記号が含まれることがありますが、問題文に指示がありますので従ってください。</li>
+                </ul>
+            </div>
+            <div class="btn-group">
+                <button id="btn-sample-quiz">サンプルクイズ</button>
+                <button id="btn-main-quiz">本番クイズ</button>
+            </div>
+
+            <div id="result-area" style="display: none;">
+                <h2 id="result-title">結果発表</h2>
+                <table id="result-table">
+                    <thead>
+                        <tr>
+                            <th>問題</th>
+                            <th>回答時間 (純粋な時間)</th>
+                            <th>間違えた回数</th>
+                            <th>ペナルティ加算</th>
+                            <th>最終記録</th>
+                        </tr>
+                    </thead>
+                    <tbody id="result-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="quiz-screen">
+            <div class="quiz-header">
+                <h2 id="question-number"></h2>
+                <div id="timer-display">0.0 秒</div>
+            </div>
+            <div id="question-text"></div>
+            <div class="warning" id="warning-message"></div>
+            <div id="input-container"></div>
+            <button id="btn-submit">回答する</button>
+        </div>
+    </div>
+
+    <script>
+        // サンプルクイズデータ
+        const sampleQuestions = [
+            { text: "1番目の十二支は？", inputs: [{ answer: "ね", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "水素の原子記号は？", inputs: [{ answer: "h", suffix: "" }], allowedPattern: /^[a-zA-Z]+$/ },
+            { text: "時計回りって右回転？それとも左回転？", inputs: [{ answer: "みぎ", suffix: "回転" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "90分って何時間何分？", inputs: [{ answer: "1", suffix: "時間" }, { answer: "30", suffix: "分" }], allowedPattern: /^[0-9]+$/ },
+            { text: "りんご、ぶどう、マンゴーの中で、太陽のタマゴという品種が有名な宮崎県で採れる果物は、りんごやぶどうではなく、何？", inputs: [{ answer: "まんごー", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "「半角丸括弧開き」「半角キャレット」「アルファベットのo」「半角キャレット」「半角丸括弧閉じ」をその順に繋げたものを答えよ。ただし、半角キャレットとは「^」を指す。", inputs: [{ answer: "(^o^)", suffix: "" }], allowedPattern: /^[a-zA-Z\^\(\)]+$/ }
+        ];
+
+        // 本番クイズデータ (全50問)
+        const mainQuestions = [
+            { text: "一から十の漢数字のうち、画数が3のものはいくつ？", inputs: [{ answer: "1", suffix: "個" }], allowedPattern: /^[0-9]+$/ },
+            { text: "0時45分と12時15分で一日を区切った場合、短い方は何時間何分？", inputs: [{ answer: "11", suffix: "時間" }, { answer: "30", suffix: "分" }], allowedPattern: /^[0-9]+$/ },
+            { text: "24時間表記のデジタル時計で、「12:34」のように4つの数字が左から小さい順に連続して1ずつ増えるように並ぶ時刻は、00:00から23:59の間に何回ある？", inputs: [{ answer: "3", suffix: "回" }], allowedPattern: /^[0-9]+$/ },
+            { text: "0時15分を指している時計に「59分巻き戻す」操作を45回行った。何時何分を指す？", inputs: [{ answer: "4", suffix: "時" }, { answer: ["00", "0"], suffix: "分" }], allowedPattern: /^[0-9]+$/ },
+            { text: "これ何問目？", inputs: [{ answer: "5", suffix: "問目" }], allowedPattern: /^[0-9]+$/ },
+            { text: "六面サイコロを6回振った時の出目の総和が、六面サイコロを1回振った時の出目よりも小さくなる確率は？小数が出てくる場合は小数点第1位まで切り上げよ。", inputs: [{ answer: "0", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "23かける45は？", inputs: [{ answer: "1035", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "1より大きく10より小さい整数はいくつある？", inputs: [{ answer: "8", suffix: "個" }], allowedPattern: /^[0-9]+$/ },
+            { text: "11より大きく21より小さく15より大きく19より小さく13より大きく23より小さく9より大きく31より小さく17より大きく25より小さい整数は？", inputs: [{ answer: "18", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "25より小さく17より大きく31より小さく9より大きく23より小さく13より大きく19より小さく15より大きく21より小さく11より大きい整数は？存在しない場合は0と答えよ。", inputs: [{ answer: "18", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "アルファベット順において、Cより後ろでKより前でGより後ろでJより前でEより後ろでIより前でFより後ろのアルファベットは？存在しない場合はAと答えよ。", inputs: [{ answer: "h", suffix: "" }], allowedPattern: /^[a-zA-Z]+$/ },
+            { text: "大文字が点対称（180度回転させても形が変わらない）かつ3画のアルファベットは？", inputs: [{ answer: "h", suffix: "" }], allowedPattern: /^[a-zA-Z]+$/ },
+            { text: "アルファベットを順番に並べた時、Mの5個手前は？", inputs: [{ answer: "h", suffix: "" }], allowedPattern: /^[a-zA-Z]+$/ },
+            { text: "十二支を順番に並べた時、亥（い）の5個手前は？", inputs: [{ answer: "うま", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "十二支の中で辞書順で最も手前に来るのは？", inputs: [{ answer: "い", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "十二支を「子（ね）、丑（うし）、寅（とら）、卯（う）…」と発音した時に、子音が一致しており母音のみが異なるペアが(卯（う）,亥（い）)と他にもう1つある。そのもう1つのペアの中で十二支の順で早い方を答えよ。", inputs: [{ answer: "とら", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "ひらがなで書いた時に画数が多いのはマカダミアとマケドニアのどっち？", inputs: [{ answer: "まかだみあ", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "順番を崩さず音を抜き出して「名君（メイクン）」が作れるのはメークインとメインクーンのどっち？", inputs: [{ answer: "めいんくーん", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "「デジタル社会の形成を図るための関係法律の整備に関する法律」のひらがな表記のアナグラムに「解体（かいたい）」はいくつ含まれる？", inputs: [{ answer: "2", suffix: "個" }], allowedPattern: /^[0-9]+$/ },
+            { text: "次の4つの数字の内、2番目に小さい数字がどれであるかを選択肢番号で答えよ。1: 3, 2: 1, 3: 3, 4: 0。", inputs: [{ answer: "2", suffix: "番" }], allowedPattern: /^[0-9]+$/ },
+            { text: "1個2点の問題がたくさんあって合計100点のテストがあります。点数は何通り取りうる？", inputs: [{ answer: "51", suffix: "通り" }], allowedPattern: /^[0-9]+$/ },
+            { text: "丸いテーブル席に自分を含めて10人が座っている。自分から見て3つ右隣の席の人は、自分から見て3つ左隣の席の人の、いくつ左隣の席の人にあたる？", inputs: [{ answer: "4", suffix: "つ" }], allowedPattern: /^[0-9]+$/ },
+            { text: "はいかいいえで答えてください。果物が10個あります。その内訳について、ぶどうが少なくとも3個あり、りんごが高々3個あります。残りが全部みかんである場合、みかんは少なくとも3個あると言える？", inputs: [{ answer: "いいえ", suffix: "" }], allowedPattern: /^(はい|いいえ)$/ },
+            { text: "はいかいいえで答えてください。果物が10個あります。その内の8個の内訳について、りんごが高々6個あり、残りはみかんです。みかんは少なくとも3個あると言える？", inputs: [{ answer: "いいえ", suffix: "" }], allowedPattern: /^(はい|いいえ)$/ },
+            { text: "さんかくすい、すいさんか、かくさん、すいさい、かんさいの5つの単語から4つを選んで並べた後に文字をシャッフルしたら「んすさすくいんくいかさかんいかささすい」となった。使われていない単語はどれか。", inputs: [{ answer: "かんさい", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "あなたの背中側にあなたに向けて鏡が設置してあるとします。あなたの前であなたの方を向いて立っている人から見て、鏡の中のあなたが右手を挙げたように見えた場合、あなたが挙げた手は右手と左手のどっち？", inputs: [{ answer: "ひだりて", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "「ああいう」のアナグラムの中で辞書順で5番目のものは？", inputs: [{ answer: "あうあい", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "「あいうえ」のアナグラムの中で辞書順で20番目のものは？", inputs: [{ answer: "えあうい", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "はいかいいえで答えてください。5人がそれぞれ1から4の整数から2つを選んだ時、3回以上選ばれた数が必ず存在する？", inputs: [{ answer: "はい", suffix: "" }], allowedPattern: /^(はい|いいえ)$/ },
+            { text: "はいかいいえで答えてください。3人がそれぞれ1から4の整数から3つを選んだ時、ぴったり3回選ばれた数が必ず存在する？", inputs: [{ answer: "はい", suffix: "" }], allowedPattern: /^(はい|いいえ)$/ },
+            { text: "AというカテゴリにはBとCという分類があり、DはAにおける概念であるが、DはBではEと認識され、CではFと認識される。Eと認識されるのは何か。アルファベット一文字で答えよ。", inputs: [{ answer: "d", suffix: "" }], allowedPattern: /^[a-zA-Z]+$/ },
+            { text: "いずれかのAに作用するものはBと呼ばれ、CはBの一種である。Dを集めたものであるEはAの一種であり、CはEに作用するが、同じくDを集めたものであってもDの形が異なるためFには作用しない。FとDの形が異なるのは何か。アルファベット一文字で答えよ。", inputs: [{ answer: "e", suffix: "" }], allowedPattern: /^[a-zA-Z]+$/ },
+            { text: "日本一高い山は富士山ですが、富士山は何本一高い山？", inputs: [{ answer: "に", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "サイコロが上の面が1の状態で転がっている。側面の目をすべて足すといくらになる？", inputs: [{ answer: "14", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "円に内接する正五芒星（各線分の長さが等しい五芒星）が描かれている。ここに五芒星と頂点を共有しないように同じ円に内接する正方形を書いた場合、書いてる途中に何度線分を横切る？", inputs: [{ answer: "10", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "半角の丸括弧とコンマを使って列を表現するものとする。例えば1と2とaの列は(1,2,a)となる。丸括弧の後ろに角括弧付きの数字を付けることで、列の中のその数字番目を指すこととする。例えば(a,b,c)[1]はaとなる。((1,2,(1,2)),(2,3,(2,3)),(3,4,(3,4)))[(2,1)[2]][(5,4,3)[3]]は何を指している？", inputs: [{ answer: "(1,2)", suffix: "" }], allowedPattern: /^[0-9\(\)\,]+$/ },
+            { text: "12223を123にするように、2つの同じ数字が繰り返しているところを削除する。この操作を何度も繰り返した時、123223112213233231331はいくつになる？", inputs: [{ answer: "121", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "次は同じ数字が何度も繰り返し書いてあるだけである。何という数字を繰り返しているか。考えられる最小のものを答えよ。「123112211231123112211231123112211231123112211231123112211231」", inputs: [{ answer: "123112211231", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "次の5文字の単語の羅列の中に「マンドリル」ではない5文字の単語が混じっているので抜き出せ。「マンドリルマンドリルマンドリルマンドリルマンドリルマンドリルマンドリルマンドリルマンドリルマンドリルマンドリルマンドリンマンドリルマンドリル」", inputs: [{ answer: "まんどりん", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "1:クスリを並び替えるとリスク, 2:クルミを並び替えるとミルク, 3:マロンを並び替えるとロマン, 4:インコを並び替えるとコイン, 5:イランを並び替えるとライン。この中で並び替え方が同じものをペアにした時に、ペアが存在しない仲間はずれはどれ？番号で答えよ。", inputs: [{ answer: "4", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "「きょうとう」という文字列に対して、1文字目を4文字目に、2文字目を3文字目に、3文字目を1文字目に、4文字目を2文字目に、5文字目を5文字目に移動するような並び替えを3回行ったらどういう文字列になるか答えよ。", inputs: [{ answer: "とうきょう", suffix: "" }], allowedPattern: /^[ぁ-んー]+$/ },
+            { text: "f(x)をxをアルファベットで書いた時の文字数と定める。例えばf(1)はoneが3文字であるため3である。1から10の中でf(x)=xを満たす最大のxを数字で答えよ。存在しなければ0と答えよ。", inputs: [{ answer: "4", suffix: "" }], allowedPattern: /^[0-9]+$/ },
+            { text: "4月に入社して今年で5年目に突入するAさんと10月入社で今年で満6年勤務になるBさんの入社した年月日の差は半年と何年？", inputs: [{ answer: "1", suffix: "年" }], allowedPattern: /^[0-9]+$/ },
+            { text: "机の上にサイコロが置いてある。上の面（伏せてある面の反対側の面）は矢印が描かれており、北方向を指していた。このままスライドさせずに、サイコロを右、下、左、と転がした。この時上の面に書いてある矢印はどの方角を指している？北（きた）、東（ひがし）、南（みなみ）、西（にし）のいずれかひらがなで答えよ。", inputs: [{ answer: "にし", suffix: "" }], allowedPattern: /^(きた|ひがし|みなみ|にし)$/ },
+            { text: "1辺が1cmの立方体をたくさん組み合わせて1辺が5cmの立方体を組んだ。大きな立方体の適当な面を選び、その中の真ん中の1マスを選んで棒で押し出してスライドさせて、5つの小さな立方体を除外した。その際に他の立方体は動かなかったと仮定すると、残った小さな立方体の中で外側の空気に触れていない小さな立方体はいくつある？", inputs: [{ answer: "12", suffix: "個" }], allowedPattern: /^[0-9]+$/ },
+            { text: "折り紙を適当に3回折った。その後、この折り紙を開いた時に出来ている折り目は最大何本か。ただし、途中で曲がっている折り目は複数の線分で構成されているものとして考えて、その線分の本数を答えとする。", inputs: [{ answer: "7", suffix: "本" }], allowedPattern: /^[0-9]+$/ },
+            { text: "「たぬき暗号」とはひらがなの「た」を削除する操作を指す。「どるをた暗号」とはひらがなの「どる」を「た」に置換する操作を指す。「ておどるす暗号」とはひらがなの「て」を「どるす」に置換する操作を指す。「すがた暗号」とはひらがなの「す」を「た」に置換する操作を指す。「たて」という文字列に、ておどるす暗号、すがた暗号、どるをた暗号、たぬき暗号という順で作用させた。最終的に何文字になった？", inputs: [{ answer: "0", suffix: "文字" }], allowedPattern: /^[0-9]+$/ },
+            { text: "縦2マス、横3マスの合計6マスの長方形の枠があります。これを2マス区切りになるように仕切りを入れる方法は全部で何通り？", inputs: [{ answer: "3", suffix: "通り" }], allowedPattern: /^[0-9]+$/ },
+            { text: "手元に千円札が1枚と500円玉が1枚と100円玉が2枚と10円玉が5枚と1円玉が1枚あります。お釣りの枚数が最小になるように756円を支払う場合、支払うお金はいくらか。", inputs: [{ answer: "1011", suffix: "円" }], allowedPattern: /^[0-9]+$/ },
+            { text: "2000年から2020年までの各年おける、各月における、全ての日付の最大値の最小値の最大値は？整数値で答えよ。", inputs: [{ answer: "29", suffix: "日" }], allowedPattern: /^[0-9]+$/ }
+        ];
+
+        // 状態管理変数
+        let activeQuestions = [];
+        let currentQuestionIndex = 0;
+        let questionStartTime = 0;
+        let mistakesCount = 0;
+        let results = [];
+        let timerInterval = null;
+
+        // DOM要素
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultArea = document.getElementById('result-area');
+        const resultTitle = document.getElementById('result-title');
+        const resultTbody = document.getElementById('result-tbody');
+        const questionNumberEl = document.getElementById('question-number');
+        const timerDisplayEl = document.getElementById('timer-display');
+        const questionTextEl = document.getElementById('question-text');
+        const inputContainer = document.getElementById('input-container');
+        const warningMessageEl = document.getElementById('warning-message');
+        const btnSubmit = document.getElementById('btn-submit');
+        const btnSampleQuiz = document.getElementById('btn-sample-quiz');
+        const btnMainQuiz = document.getElementById('btn-main-quiz');
+
+        // ペナルティ時間の設定（ミリ秒）
+        const PENALTY_MS = 30000;
+
+        // イベントリスナー
+        btnSampleQuiz.addEventListener('click', () => startQuiz('sample'));
+        btnMainQuiz.addEventListener('click', () => startQuiz('main'));
+        btnSubmit.addEventListener('click', checkAnswer);
+
+        inputContainer.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                checkAnswer();
+            }
+        });
+
+        function startQuiz(type) {
+            if (type === 'sample') {
+                activeQuestions = sampleQuestions;
+                resultTitle.textContent = 'サンプルクイズ 結果発表';
+            } else {
+                activeQuestions = mainQuestions;
+                resultTitle.textContent = '本番クイズ 結果発表';
+            }
+
+            currentQuestionIndex = 0;
+            results = [];
+            startScreen.style.display = 'none';
+            quizScreen.style.display = 'block';
+            loadQuestion();
+        }
+
+        function updateTimer() {
+            const elapsedMs = Date.now() - questionStartTime;
+            timerDisplayEl.textContent = (elapsedMs / 1000).toFixed(1) + ' 秒';
+        }
+
+        function loadQuestion() {
+            const q = activeQuestions[currentQuestionIndex];
+            mistakesCount = 0;
+            warningMessageEl.textContent = '';
+            questionNumberEl.textContent = `第 ${currentQuestionIndex + 1} 問`;
+            questionTextEl.textContent = q.text;
+
+            inputContainer.innerHTML = '';
+            q.inputs.forEach((inputDef, index) => {
+                const inputEl = document.createElement('input');
+                inputEl.type = 'text';
+                inputEl.dataset.index = index;
+                if (index === 0) {
+                    setTimeout(() => inputEl.focus(), 0);
+                }
+                inputContainer.appendChild(inputEl);
+
+                if (inputDef.suffix) {
+                    const suffixEl = document.createElement('span');
+                    suffixEl.textContent = inputDef.suffix;
+                    inputContainer.appendChild(suffixEl);
+                }
+            });
+
+            if (timerInterval) clearInterval(timerInterval);
+            questionStartTime = Date.now();
+            updateTimer();
+            timerInterval = setInterval(updateTimer, 100);
+        }
+
+        function checkAnswer() {
+            const q = activeQuestions[currentQuestionIndex];
+            const inputEls = inputContainer.querySelectorAll('input[type="text"]');
+            let allValid = true;
+            let isCorrect = true;
+            warningMessageEl.textContent = '';
+
+            const activePattern = q.allowedPattern;
+
+            for (let i = 0; i < inputEls.length; i++) {
+                let val = inputEls[i].value;
+
+                if (val.trim() === '') {
+                    warningMessageEl.textContent = '入力欄が空白です。';
+                    return;
+                }
+
+                val = val.toLowerCase();
+                inputEls[i].value = val;
+
+                if (!activePattern.test(val)) {
+                    allValid = false;
+                    break;
+                }
+
+                let expected = q.inputs[i].answer;
+                if (Array.isArray(expected)) {
+                    if (!expected.includes(val)) {
+                        isCorrect = false;
+                    }
+                } else {
+                    if (val !== expected) {
+                        isCorrect = false;
+                    }
+                }
+            }
+
+            if (!allValid) {
+                warningMessageEl.textContent = '【警告】指定された入力形式に一致しません（例：許可されていない文字、指定外の言葉等）。誤答にはカウントされません。';
+                return;
+            }
+
+            if (!isCorrect) {
+                mistakesCount++;
+                warningMessageEl.textContent = '不正解です。もう一度考えてみましょう。';
+                inputEls.forEach(el => el.value = '');
+                inputEls[0].focus();
+                return;
+            }
+
+            clearInterval(timerInterval);
+            const timeSpentMs = Date.now() - questionStartTime;
+
+            // 記録時に問題文(text)も一緒に保存する
+            results.push({
+                questionNumber: currentQuestionIndex + 1,
+                questionText: q.text,
+                pureTime: timeSpentMs,
+                mistakes: mistakesCount
+            });
+
+            currentQuestionIndex++;
+            if (currentQuestionIndex < activeQuestions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.style.display = 'none';
+            startScreen.style.display = 'block';
+            resultArea.style.display = 'block';
+            resultTbody.innerHTML = '';
+
+            let totalPureTime = 0;
+            let totalMistakes = 0;
+            let totalFinalTime = 0;
+
+            results.forEach(res => {
+                const tr = document.createElement('tr');
+
+                const penaltyMs = res.mistakes * PENALTY_MS;
+                const finalTimeMs = res.pureTime + penaltyMs;
+
+                totalPureTime += res.pureTime;
+                totalMistakes += res.mistakes;
+                totalFinalTime += finalTimeMs;
+
+                // ツールチップで問題文を表示するように構造を変更
+                tr.innerHTML = `
+                <td>
+                    <div class="tooltip-container">
+                        第 ${res.questionNumber} 問
+                        <div class="tooltip-content">${res.questionText}</div>
+                    </div>
+                </td>
+                <td>${(res.pureTime / 1000).toFixed(1)} 秒</td>
+                <td>${res.mistakes} 回</td>
+                <td>+ ${(penaltyMs / 1000).toFixed(1)} 秒</td>
+                <td><strong>${(finalTimeMs / 1000).toFixed(1)} 秒</strong></td>
+            `;
+                resultTbody.appendChild(tr);
+            });
+
+            const totalTr = document.createElement('tr');
+            totalTr.className = 'total-row';
+            totalTr.innerHTML = `
+            <td>総合計</td>
+            <td>${(totalPureTime / 1000).toFixed(1)} 秒</td>
+            <td>${totalMistakes} 回</td>
+            <td>+ ${((totalMistakes * PENALTY_MS) / 1000).toFixed(1)} 秒</td>
+            <td>${(totalFinalTime / 1000).toFixed(1)} 秒</td>
+        `;
+            resultTbody.appendChild(totalTr);
+        }
+    </script>
+
+</body>
+
+</html>
